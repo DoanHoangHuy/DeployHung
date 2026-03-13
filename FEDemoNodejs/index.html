@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet"
+        integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.0.1/css/all.min.css">
+    <title>User nhom 12</title>
+</head>
+
+<body>
+    <div class="container mt-5">
+        <h2 class="mb-4 text-primary">Danh sách UER(BASE_FE/users)</h2>
+        <div class="row mb-4 bg-light p-3 border rounded">
+            <div class="col-md-8">
+                <input type="hidden" id="userId">
+                <input type="text" id="userName" class="form-control" placeholder="Nhập tên người dùng...">
+            </div>
+            <div class="col-md-4">
+                <button class="btn btn-success" id="saveBtn" onclick="saveUser()">Add</button>
+                <button class="btn btn-secondary d-none" id="cancelBtn" onclick="resetForm()">Cancel</button>
+            </div>
+        </div>
+        <table class="table table-bordered table-striped table-hover">
+            <thead>
+                <tr>
+                    <th width="10%">ID</th>
+                    <th width="30%">NAME</th>
+                    <th colspan="2" width="30%">Operation</th>
+                </tr>
+            </thead>
+            <tbody class="table-group-divider" id="userTableBody">
+                <tr>
+                    <td colspan="2" class="text-center">Đang tải dữ liệu...</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+    <script>
+        const BASE_API = 'http://be-nhom12.ddns.netusers';
+        function loadUser() {
+            fetch(BASE_API)
+                .then(response => response.json())
+                .then(users => {
+                    const tableBody = document.getElementById('userTableBody');
+                    let html = '';
+                    users.forEach(user => {
+                        html += `
+                <tr>
+                    <td>${user.id}</td>
+                    <td>${user.name}</td>
+                    <td><button type="button" class="btn btn-primary" onclick="editUser(${user.id}, '${user.name}')"><i class="fa-solid fa-pen-to-square"></i></button></td>
+                    <td><button type="button" class="btn btn-danger" onclick="deleteUser(${user.id})"><i class="fa-solid fa-delete-left"></i></button></td>
+                </tr>
+            `;
+                    });
+                    tableBody.innerHTML = html;
+                })
+                .catch(error => {
+                    console.log('Loi goi API: ', error);
+                    document.getElementById('userTableBody').innerHTML = `
+        <tr><td colspan="2" class="text-danger text-center">Loi ket noi den Backend!</td></tr>
+        `;
+                });
+        }
+        loadUser();
+
+        function saveUser() {
+            const id = document.getElementById('userId').value;
+            const name = document.getElementById('userName').value;
+
+            if (name.trim() === '') {
+                alert('Vui long nhap ten!');
+                return;
+            }
+
+            const method = id ? 'PUT' : 'POST';
+            const url = id ? `${BASE_API}/${id}` : BASE_API;
+
+            fetch(url, {
+                method: method,
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ name: name })
+            }).then(response => {
+                if (response.ok) {
+                    resetForm();
+                    loadUser();
+                }
+                else {
+                    response.json().then(err => console.log(JSON.stringify(err)));
+                }
+            }).catch(error => console.log('Loi:', error));
+        }
+
+        function editUser(id, name) {
+            document.getElementById('userId').value = id;
+            document.getElementById('userName').value = name;
+
+            document.getElementById('saveBtn').innerText = 'Update';
+            document.getElementById('saveBtn').classList.replace('btn-success', 'btn-primary');
+            document.getElementById('cancelBtn').classList.remove('d-none');
+        }
+
+        function deleteUser(id) {
+            if (confirm('Ban co chac muon xoa User nay khong?')) {
+                fetch(`${BASE_API}/${id}`, {
+                    method: 'DELETE'
+                }).then(response => {
+                    if (response.ok) {
+                        loadUser();
+                    }
+                }).catch(error => console.log('Loi khi xoa:'.error));
+            }
+        }
+
+        function resetForm() {
+            document.getElementById('userId').value = '';
+            document.getElementById('userName').value = '';
+
+            document.getElementById('saveBtn').innerText = 'Thêm User';
+            document.getElementById('saveBtn').classList.replace('btn-primary', 'btn-success');
+            document.getElementById('cancelBtn').classList.add('d-none');
+        }
+
+    </script>
+</body>
+
+</html>
